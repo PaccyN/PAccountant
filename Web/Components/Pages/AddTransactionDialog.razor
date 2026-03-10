@@ -1,0 +1,188 @@
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Domain
+@using Core.Application
+@using MudBlazor
+
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+@inject IBudgetService BudgetService
+@inject IStore Store
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h5" Class="mb-4">Add Transaction</MudText>
+        <MudForm @onsubmit="HandleAddTransaction">
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudSelect T="TransactionKind" @bind-Value="newTransaction.Kind" Label="Kind" Variant="Variant.Outlined" Required="true">
+                        @foreach (var kind in Enum.GetValues(typeof(TransactionKind)).Cast<TransactionKind>())
+                        {
+                            <MudSelectItem T="TransactionKind" Value="@kind">@kind</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string" @bind-Value="newTransaction.FromAccountId" Label="From Account" Variant="Variant.Outlined">
+                        <MudSelectItem T="string" Value="@(string.Empty)">(none)</MudSelectItem>
+                        @foreach (var account in accounts)
+                        {
+                            <MudSelectItem T="string" Value="@account.Id">@account.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string" @bind-Value="newTransaction.ToAccountId" Label="To Account" Variant="Variant.Outlined">
+                        <MudSelectItem T="string" Value="@(string.Empty)">(none)</MudSelectItem>
+                        @foreach (var account in accounts)
+                        {
+                            <MudSelectItem T="string" Value="@account.Id">@account.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="decimal" @bind-Value="newTransaction.Amount" Label="Amount" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentText="$" Required="true" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudSelect T="string" @bind-Value="newTransaction.CategoryId" Label="Category" Variant="Variant.Outlined">
+                        <MudSelectItem T="string" Value="@(string.Empty)">(none)</MudSelectItem>
+                        @foreach (var category in Store.Categories.Values)
+                        {
+                            <MudSelectItem T="string" Value="@category.Id">@category.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string" @bind-Value="newTransaction.Note" Label="Note" Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3">@errorMessage</MudAlert>
+        }
+
+        @if (!string.IsNullOrEmpty(budgetWarning))
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@budgetWarning</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="HandleAddTransaction">
+            Add Transaction
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    private List<AccountDto> accounts = new();
+    private TransactionRequest newTransaction = new();
+    private string? errorMessage;
+    private string? budgetWarning;
+    private decimal currentMonthSpending = 0;
+    private decimal monthlyLimit = 0;
+    private decimal projectedRemaining = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+    }
+
+    private async Task CheckBudgetWarning()
+    {
+        budgetWarning = null;
+        currentMonthSpending = 0;
+        monthlyLimit = 0;
+        projectedRemaining = 0;
+
+        // Only check for Expense transactions with a category selected
+        if (newTransaction.Kind != TransactionKind.Expense || string.IsNullOrEmpty(newTransaction.CategoryId) || newTransaction.Amount <= 0)
+            return;
+
+        var budget = await BudgetService.GetCategoryBudgetAsync(newTransaction.CategoryId);
+        if (budget == null)
+            return;
+
+        monthlyLimit = budget.MonthlyLimit;
+
+        // Get current month's spending
+        var now = DateTime.UtcNow;
+        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+        var transactions = await TransactionService.GetTransactionsByCategoryAsync(newTransaction.CategoryId);
+        currentMonthSpending = transactions
+            .Where(t => t.Kind == TransactionKind.Expense && t.Date >= monthStart && t.Date <= monthEnd)
+            .Sum(t => t.Amount);
+
+        projectedRemaining = monthlyLimit - (currentMonthSpending + newTransaction.Amount);
+
+        if (projectedRemaining < 0)
+        {
+            var categoryName = Store.Categories.TryGetValue(newTransaction.CategoryId, out var cat) ? cat.Name : "this category";
+            budgetWarning = $"Warning: This expense will exceed your monthly budget for {categoryName}! " +
+                          $"(Budget: {monthlyLimit:C}, Current: {currentMonthSpending:C}, After this: {projectedRemaining:C})";
+        }
+        else if (projectedRemaining < monthlyLimit * 0.2m)
+        {
+            var categoryName = Store.Categories.TryGetValue(newTransaction.CategoryId, out var cat) ? cat.Name : "this category";
+            budgetWarning = $"Notice: This expense will leave only {projectedRemaining:C} remaining for {categoryName} this month.";
+        }
+    }
+
+    private async Task HandleAddTransaction()
+    {
+        errorMessage = null;
+
+        // Check budget before adding transaction
+        await CheckBudgetWarning();
+        
+        // If budget is exceeded, show warning but still allow the transaction (user can proceed)
+        // The warning is already displayed in the UI
+
+        var transaction = new Core.Domain.Transaction
+        {
+            Kind = newTransaction.Kind,
+            FromAccountId = newTransaction.FromAccountId,
+            ToAccountId = newTransaction.ToAccountId,
+            Amount = newTransaction.Amount,
+            CurrencyCode = "USD",
+            Date = DateTime.UtcNow,
+            CategoryId = newTransaction.CategoryId,
+            Note = newTransaction.Note
+        };
+
+        var result = await TransactionService.AddTransactionAsync(transaction);
+
+        if (result.Success)
+        {
+            MudDialog?.Close(DialogResult.Ok(true));
+        }
+        else
+        {
+            errorMessage = result.Error;
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog?.Cancel();
+    }
+
+    private class TransactionRequest
+    {
+        public TransactionKind Kind { get; set; } = TransactionKind.Expense;
+        public string FromAccountId { get; set; } = string.Empty;
+        public string ToAccountId { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public string CategoryId { get; set; } = string.Empty;
+        public string Note { get; set; } = string.Empty;
+    }
+}
+
+

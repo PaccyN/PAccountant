@@ -1,0 +1,246 @@
+@page "/loans-list"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Application.DTO
+@using Core.Application.Services
+@using Core.Application
+@using Domain.Entities
+@using MudBlazor
+@using LoanItem = Domain.Entities.Loan;
+
+@inject ILoanService LoanService
+@inject IAccountService AccountService
+@inject IDialogService DialogService
+
+<PageTitle>Loans</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Loans</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddLoanDialog"
+            Class="mb-4">
+        Add Loan
+    </MudButton>
+
+    <MudButton Color="Color.Success"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Payment"
+            OnClick="OpenLoanRepaymentDialog"
+            Class="mb-4">
+        Record Loan Repayment
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Loans</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Warning">@loans.Count</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Amount</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalAmount.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total to Pay</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalToPay.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="loans"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.Id" Title="ID" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Borrower" Title="Borrower" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Amount" Title="Amount" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText>@context.Item.Amount.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.InterestRate" Title="Interest Rate" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText>@context.Item.InterestRate.ToString("P2")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.AmountToPay" Title="Amount to Pay" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="Color.Error" Weight="Weight.Bold">@context.Item.AmountToPay.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Paid" Sortable="true" Filterable="false">
+                <CellTemplate>
+                    <MudText Color="Color.Success">@context.Item.AmountPaid.ToString("C")</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Remaining" Sortable="true" Filterable="false">
+                <CellTemplate>
+                    @{
+                        var remaining = context.Item.AmountToPay - context.Item.AmountPaid;
+                    }
+                    <MudText Color="@(remaining <= 0 ? Color.Success : Color.Warning)">
+                        @remaining.ToString("C")
+                    </MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Progress" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @{
+                        var percentage = context.Item.AmountToPay > 0 ? (double)(context.Item.AmountPaid / context.Item.AmountToPay) * 100 : 0;
+                    }
+                    <MudProgressLinear Color="@GetProgressColor(percentage)" Value="@Math.Min(percentage, 100)" Max="100" Class="my-2" />
+                    <MudText Typo="Typo.caption">@((int)percentage)%</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.LoanDate" Title="Loan Date" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText>@context.Item.LoanDate.ToString("d")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Status" Title="Status" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudChip T="string" Color="@GetStatusColor(context.Item.Status)">
+                        @context.Item.Status
+                    </MudChip>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Description" Title="Description" Sortable="true" Filterable="true" />
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditLoan(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteLoan(context.Item.Id))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="LoanItem" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<LoanItem> loans = new();
+    private bool loading = false;
+    private decimal totalAmount = 0;
+    private decimal totalToPay = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLoansAsync();
+    }
+
+    private async Task LoadLoansAsync()
+    {
+        loading = true;
+        try
+        {
+            loans = (await LoanService.GetAllLoansAsync()).ToList();
+            totalAmount = loans.Sum(l => l.Amount);
+            totalToPay = loans.Sum(l => l.AmountToPay);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task OpenAddLoanDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<CreateLoanDialog>("Add Loan", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadLoansAsync();
+        }
+    }
+
+    private async Task OpenLoanRepaymentDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<LoanRepaymentDialog>("Record Loan Repayment", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadLoansAsync();
+        }
+    }
+
+    private void EditLoan(LoanItem loan)
+    {
+        // TODO: Implement edit dialog
+    }
+
+    private async Task DeleteLoan(string id)
+    {
+        await LoanService.DeleteLoanAsync(id);
+        await LoadLoansAsync();
+    }
+
+    private Color GetProgressColor(double percentage)
+    {
+        if (percentage >= 100) return Color.Success;
+        if (percentage >= 50) return Color.Info;
+        if (percentage >= 25) return Color.Warning;
+        return Color.Error;
+    }
+
+    private Color GetStatusColor(string status)
+    {
+        return status switch
+        {
+            "Active" => Color.Success,
+            "Paid" => Color.Info,
+            "Overdue" => Color.Error,
+            "Cancelled" => Color.Default,
+            _ => Color.Default
+        };
+    }
+}
+

@@ -1,0 +1,140 @@
+@page "/liabilities-list"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application
+@using MudBlazor
+
+@inject ILiabilityService LiabilityService
+@inject IDialogService DialogService
+
+<PageTitle>Liabilities</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Liabilities</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddLiabilityDialog"
+            Class="mb-4">
+        Add Liability
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Liabilities</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@liabilities.Count</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Amount</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalAmount.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="liabilities"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.Name" Title="Liability Name" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.CurrencyCode" Title="Currency" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Balance" Title="Amount" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="Color.Error" Weight="Weight.Bold">@context.Item.Balance.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditLiability(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteLiability(context.Item.Id))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="LiabilityDto" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<LiabilityDto> liabilities = new();
+    private bool loading = false;
+    private decimal totalAmount = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLiabilitiesAsync();
+    }
+
+    private async Task LoadLiabilitiesAsync()
+    {
+        loading = true;
+        try
+        {
+            liabilities = (await LiabilityService.GetAllLiabilitiesAsync()).ToList();
+            totalAmount = liabilities.Sum(l => l.Balance);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task OpenAddLiabilityDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<CreateLiabilityDialog>("Add Liability", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadLiabilitiesAsync();
+        }
+    }
+
+    private void EditLiability(LiabilityDto liability)
+    {
+        // TODO: Implement edit dialog
+    }
+
+    private async Task DeleteLiability(string liabilityId)
+    {
+        await LiabilityService.DeleteLiabilityAsync(liabilityId);
+        await LoadLiabilitiesAsync();
+    }
+}
+

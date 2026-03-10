@@ -1,0 +1,140 @@
+@page "/assets-list"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application
+@using MudBlazor
+
+@inject IAssetService AssetService
+@inject IDialogService DialogService
+
+<PageTitle>Assets</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Assets</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddAssetDialog"
+            Class="mb-4">
+        Add Asset
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Assets</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@assets.Count</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Value</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalValue.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="assets"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.Name" Title="Asset Name" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.CurrencyCode" Title="Currency" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Balance" Title="Value" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditAsset(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteAsset(context.Item.Id))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="AssetDto" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<AssetDto> assets = new();
+    private bool loading = false;
+    private decimal totalValue = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAssetsAsync();
+    }
+
+    private async Task LoadAssetsAsync()
+    {
+        loading = true;
+        try
+        {
+            assets = (await AssetService.GetAllAssetsAsync()).ToList();
+            totalValue = assets.Sum(a => a.Balance);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task OpenAddAssetDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<CreateAssetDialog>("Add Asset", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadAssetsAsync();
+        }
+    }
+
+    private void EditAsset(AssetDto asset)
+    {
+        // TODO: Implement edit dialog
+    }
+
+    private async Task DeleteAsset(string assetId)
+    {
+        await AssetService.DeleteAssetAsync(assetId);
+        await LoadAssetsAsync();
+    }
+}
+

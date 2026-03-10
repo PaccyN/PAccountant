@@ -1,0 +1,72 @@
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using MudBlazor
+@using Microsoft.AspNetCore.Components
+
+@inject ILiabilityService LiabilityService
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h5" Class="mb-4">Add Liability</MudText>
+        <MudForm @onsubmit="HandleAddLiability">
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="newLiability.Name" Label="Liability Name" Variant="Variant.Outlined" Required="true" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudSelect @bind-Value="newLiability.CurrencyCode" Label="Currency" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@("USD")">USD</MudSelectItem>
+                        <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
+                        <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
+                        <MudSelectItem Value="@("CAD")">CAD</MudSelectItem>
+                        <MudSelectItem Value="@("AUD")">AUD</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="decimal" @bind-Value="newLiability.Balance" Label="Amount Owed" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentText="$" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3">@errorMessage</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="HandleAddLiability">
+            Create Liability
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance? MudDialog { get; set; }
+
+    private CreateLiabilityRequest newLiability = new();
+    private string? errorMessage;
+
+    private async Task HandleAddLiability()
+    {
+        errorMessage = null;
+
+        try
+        {
+            newLiability.Balance = Math.Max(0, newLiability.Balance);
+            var liability = await LiabilityService.CreateLiabilityAsync(newLiability);
+            MudDialog?.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog?.Cancel();
+    }
+}
+

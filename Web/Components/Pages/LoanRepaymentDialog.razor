@@ -1,0 +1,171 @@
+
+@namespace Web.Pages
+@using Application.DTO
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application
+@using Domain.Entities
+@using Core.Domain
+@using LoanItem = Domain.Entities.Loan;
+@using MudBlazor
+
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+@inject ILoanService LoanService
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h5" Class="mb-4">Record Loan Repayment</MudText>
+        
+        @if (!loans.Any())
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-3">No loans found. Please create a loan first.</MudAlert>
+        }
+        else
+        {
+            <MudSelect T="string" @bind-Value="selectedLoanId" 
+                       Label="Select Loan (Borrower)" 
+                       Variant="Variant.Outlined" 
+                       Margin="Margin.Normal"
+                       Required="true">
+                <MudSelectItem T="string" Value="@("")">-- Select a Loan --</MudSelectItem>
+                @foreach (var loan in loans.Where(l => l.Status == "Active"))
+                {
+                    <MudSelectItem T="string" Value="@loan.Id">
+                        @loan.Borrower - @loan.AmountToPay.ToString("C")
+                    </MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="string" @bind-Value="toAccountId" 
+                       Label="Receive Money Into Account" 
+                       Variant="Variant.Outlined" 
+                       Margin="Margin.Normal"
+                       Required="true">
+                <MudSelectItem T="string" Value="@("")">-- Select Account --</MudSelectItem>
+                @foreach (var account in accounts)
+                {
+                    <MudSelectItem T="string" Value="@account.Id">
+                        @account.Name
+                    </MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudNumericField @bind-Value="amount" 
+                            Label="Repayment Amount" 
+                            Variant="Variant.Outlined"
+                            Adornment="Adornment.Start" 
+                            AdornmentText="$" 
+                            Margin="Margin.Normal" />
+
+            <MudTextField @bind-Value="note" 
+                          Label="Note (Optional)" 
+                          Variant="Variant.Outlined" 
+                          Lines="2"
+                          Margin="Margin.Normal" />
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">@errorMessage</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="Submit"
+                   Disabled="@(!loans.Any())"
+                   Style="min-width: 150px;">
+            Record Repayment
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private List<AccountDto> accounts = new();
+    private List<LoanItem> loans = new();
+    private string selectedLoanId = string.Empty;
+    private string toAccountId = string.Empty;
+    private decimal amount;
+    private string note = string.Empty;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+        loans = (await LoanService.GetAllLoansAsync()).ToList();
+    }
+
+    private async Task Submit()
+    {
+        errorMessage = null;
+
+        if (!loans.Any())
+        {
+            errorMessage = "No loans available!";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(selectedLoanId))
+        {
+            errorMessage = "Please select a loan!";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(toAccountId))
+        {
+            errorMessage = "Please select an account to receive the money!";
+            return;
+        }
+
+        if (amount <= 0)
+        {
+            errorMessage = "Amount must be greater than zero!";
+            return;
+        }
+
+        var selectedLoan = loans.FirstOrDefault(l => l.Id == selectedLoanId);
+        if (selectedLoan == null)
+        {
+            errorMessage = "Loan not found!";
+            return;
+        }
+
+        // First, record the repayment to update the loan status
+        await LoanService.RecordRepaymentAsync(selectedLoanId, amount);
+
+        // Record as income - money coming IN to user's account
+        var transaction = new Core.Domain.Transaction
+        {
+            Kind = TransactionKind.Income,
+            FromAccountId = string.Empty,
+            ToAccountId = toAccountId,
+            Amount = amount,
+            CurrencyCode = "USD",
+            Date = DateTime.UtcNow,
+            CategoryId = string.Empty,
+            Note = $"Loan repayment from {selectedLoan.Borrower}" + (string.IsNullOrEmpty(note) ? "" : $" - {note}")
+        };
+
+        var result = await TransactionService.AddTransactionAsync(transaction);
+
+        if (result.Success)
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        else
+        {
+            errorMessage = result.Error ?? "Failed to record repayment";
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}
+

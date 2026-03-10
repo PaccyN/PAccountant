@@ -1,0 +1,355 @@
+﻿@page "/home"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application.DTO
+@using Core.Application
+@using Core.Domain
+@using Infrastructure
+@using MudBlazor
+
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+@inject IFinancialReportService FinancialReportService
+@inject IBudgetService BudgetService
+@inject IStore Store
+@inject IDialogService DialogService
+
+<MudText Typo="Typo.h3" GutterBottom="true">Financial Tracker Dashboard</MudText>
+
+<MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mb-4 mr-2" OnClick="OpenAddTransactionDialog">     
+    Add Transaction
+</MudButton>
+<MudButton Variant="Variant.Outlined" Color="Color.Secondary" Class="mb-4" OnClick="NavigateToTransactions">        
+    View All Transactions
+</MudButton>
+
+@if (financialSummary != null)
+{
+    <MudGrid Justify="Justify.Center">
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4" Elevation="2" MaxWidth="MaxWidth.Small">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Net worth</MudText>
+                    <MudIcon Icon="@GetTrendIcon(netWorthTrend)" Color="@GetTrendColor(netWorthTrend)" />
+                </div>
+                <MudText Typo="Typo.h4" Color="Color.Primary">@financialSummary.NetWorth.ToString("C")</MudText>
+                @if (netWorthTrend != 0)
+                {
+                    <MudText Typo="Typo.caption" Color="@GetTrendColor(netWorthTrend)">
+                        @GetTrendArrow(netWorthTrend) @Math.Abs(netWorthTrend).ToString("F1")% from last month
+                    </MudText>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4" Elevation="2" MaxWidth="MaxWidth.Small">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Assets</MudText>
+                    <MudIcon Icon="@GetTrendIcon(assetTrend)" Color="@GetTrendColor(assetTrend)" />
+                </div>
+                <MudText Typo="Typo.h4" Color="Color.Success">@financialSummary.TotalAssets.ToString("C")</MudText>
+                @if (assetTrend != 0)
+                {
+                    <MudText Typo="Typo.caption" Color="@GetTrendColor(assetTrend)">
+                        @GetTrendArrow(assetTrend) @Math.Abs(assetTrend).ToString("F1")% from last month
+                    </MudText>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4" Elevation="2" MaxWidth="MaxWidth.Small">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Liabilities</MudText>
+                    <MudIcon Icon="@GetTrendIcon(liabilityTrend)" Color="@GetTrendColor(liabilityTrend)" />
+                </div>
+                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalLiabilities.ToString("C")</MudText>
+                @if (liabilityTrend != 0)
+                {
+                    <MudText Typo="Typo.caption" Color="@GetTrendColor(liabilityTrend)">
+                        @GetTrendArrow(liabilityTrend) @Math.Abs(liabilityTrend).ToString("F1")% from last month
+                    </MudText>
+                }
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Class="pa-4" Elevation="2" MaxWidth="MaxWidth.Small">
+                <div class="d-flex align-center">
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Accounts</MudText>
+                    <MudIcon Icon="@GetTrendIcon(accountTrend)" Color="@GetTrendColor(accountTrend)" />
+                </div>
+                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalAccounts.ToString("C")</MudText>
+                @if (accountTrend != 0)
+                {
+                    <MudText Typo="Typo.caption" Color="@GetTrendColor(accountTrend)">
+                        @GetTrendArrow(accountTrend) @Math.Abs(accountTrend).ToString("F1")% from last month
+                    </MudText>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+<MudGrid Class="mt-4">
+    <!-- Account Balances Chart -->
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h5" GutterBottom="true">Account Balances</MudText>
+            @if (accounts.Any())
+            {
+                <Chart ChartId="accountChart" 
+                       ChartType="doughnut" 
+                       Labels="@accountLabels" 
+                       Data="@accountData" 
+                       BackgroundColors="@accountColors" 
+                       Label="Balance"
+                       Height="250px" />
+            }
+            else
+            {
+                <MudText>No accounts yet.</MudText>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <!-- Income vs Expenses Chart -->
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h5" GutterBottom="true">Income vs Expenses</MudText>
+            @if (transactions.Any())
+            {
+                <Chart ChartId="incomeExpenseChart" 
+                       ChartType="bar" 
+                       Labels="@incomeExpenseLabels" 
+                       Data="@incomeExpenseData" 
+                       BackgroundColors="@incomeExpenseColors" 
+                       Label="Amount"
+                       Height="250px" />
+            }
+            else
+            {
+                <MudText>No transactions yet.</MudText>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <!-- Budget Categories Chart -->
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h5" GutterBottom="true">Budget Categories</MudText>
+            @if (budgetSummaries.Any())
+            {
+                <Chart ChartId="budgetChart" 
+                       ChartType="pie" 
+                       Labels="@budgetLabels" 
+                       Data="@budgetData" 
+                       BackgroundColors="@budgetColors" 
+                       Label="Budget"
+                       Height="250px" />
+            }
+            else
+            {
+                <MudText>No budgets set.</MudText>
+            }
+        </MudPaper>
+    </MudItem>
+
+    <!-- Recent Transactions -->
+    <MudItem xs="12" md="6">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.h5" GutterBottom="true">Recent Transactions</MudText>
+            @if (transactions.Any())
+            {
+                <MudTable Items="@transactions.Take(5)" Hover="true" Dense="true">
+                    <HeaderContent>
+                        <MudTh>Date</MudTh>
+                        <MudTh>Type</MudTh>
+                        <MudTh>Amount</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Date.ToLocalTime().ToString("d")</MudTd>
+                        <MudTd>@context.Kind</MudTd>
+                        <MudTd>@context.Amount.ToString("C")</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+            else
+            {
+                <MudText>No transactions yet.</MudText>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Class="pa-4 mt-4" Elevation="2" MaxWidth="MaxWidth.Small">
+    <MudText Typo="Typo.h5" GutterBottom="true">All Accounts</MudText>
+    @if (accounts.Any())
+    {
+        <MudGrid>
+            @foreach (var account in accounts)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="2">
+                        <MudCardContent>
+                            <MudText Typo="Typo.h6">@account.Name</MudText>
+                            <MudText Typo="Typo.h5" Color="Color.Primary">@account.Balance.ToString("C")</MudText>  
+                            <MudText Typo="Typo.caption">@account.CurrencyCode</MudText>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+    else
+    {
+        <MudText>No accounts available.</MudText>
+    }
+</MudPaper>
+
+<MudPaper Class="pa-4 mt-4" Elevation="2" MaxWidth="MaxWidth.Small">
+    <MudText Typo="Typo.h5" GutterBottom="true">Budget Summary</MudText>
+    @if (budgetSummaries.Any())
+    {
+        <MudGrid>
+            @foreach (var budget in budgetSummaries)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="2" Class="@(budget.IsExceeded ? "border border-danger" : "")">
+                        <MudCardContent>
+                            <MudText Typo="Typo.h6">@budget.CategoryName</MudText>
+                            <MudProgressLinear Color="@(budget.IsExceeded ? Color.Error : Color.Primary)" Value="@GetBudgetPercentage(budget)" Max="100" Class="my-2" />
+                            <MudText>@budget.CurrentMonthSpending.ToString("C") / @budget.MonthlyLimit.ToString("C")</MudText>
+                            @if (budget.IsExceeded)
+                            {
+                                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">Budget Exceeded!</MudAlert>
+                            }
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+    else
+    {
+        <MudText>No budgets set.</MudText>
+    }
+</MudPaper>
+
+@code {
+    private List<AccountDto> accounts = new();
+    private List<TransactionDto> transactions = new();
+    private FinancialSummaryDto? financialSummary;
+    private List<CategoryBudgetSummaryDto> budgetSummaries = new();
+
+    // Chart data
+    private string[] accountLabels = Array.Empty<string>();
+    private double[] accountData = Array.Empty<double>();
+    private string[] accountColors = { "#4CAF50", "#2196F3", "#FFC107", "#FF5722", "#9C27B0", "#00BCD4" };
+
+    private string[] incomeExpenseLabels = { "Income", "Expenses" };
+    private double[] incomeExpenseData = { 0, 0 };
+    private string[] incomeExpenseColors = { "#4CAF50", "#F44336" };
+
+    private string[] budgetLabels = Array.Empty<string>();
+    private double[] budgetData = Array.Empty<double>();
+    private string[] budgetColors = { "#4CAF50", "#2196F3", "#FFC107", "#FF5722", "#9C27B0", "#00BCD4", "#E91E63", "#795548" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+        transactions = (await TransactionService.GetRecentTransactionsAsync(20)).ToList();
+        financialSummary = await FinancialReportService.GetFinancialSummaryAsync();
+        budgetSummaries = (await FinancialReportService.GetAllCategoryBudgetsAsync()).ToList();
+
+        PrepareChartData();
+    }
+
+    private void PrepareChartData()
+    {
+        // Account balances for doughnut chart
+        accountLabels = accounts.Select(a => a.Name).ToArray();
+        accountData = accounts.Select(a => (double)a.Balance).ToArray();
+
+        // Income vs Expenses
+        decimal totalIncome = transactions.Where(t => t.Kind == TransactionKind.Income).Sum(t => t.Amount);
+        decimal totalExpense = transactions.Where(t => t.Kind == TransactionKind.Expense).Sum(t => t.Amount);
+        incomeExpenseData = new double[] { (double)totalIncome, (double)totalExpense };
+
+        // Budget categories for pie chart
+        budgetLabels = budgetSummaries.Select(b => b.CategoryName).ToArray();
+        budgetData = budgetSummaries.Select(b => (double)b.MonthlyLimit).ToArray();
+    }
+
+    private async Task OpenAddTransactionDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<AddTransactionDialog>("Add Transaction", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadDataAsync();
+        }
+    }
+
+    private void NavigateToTransactions()
+    {
+        // Navigate to transactions page - using a simple anchor for now
+    }
+
+    private string? GetCategoryName(string categoryId)
+    {
+        if (string.IsNullOrEmpty(categoryId))
+            return null;
+
+        return Store.Categories.TryGetValue(categoryId, out var cat) ? cat.Name : null;
+    }
+
+    private double GetBudgetPercentage(CategoryBudgetSummaryDto budget)
+    {
+        if (budget.MonthlyLimit <= 0) return 0;
+        return (double)(budget.CurrentMonthSpending / budget.MonthlyLimit) * 100;
+    }
+
+    // Trend variables
+    private double netWorthTrend = 0;
+    private double assetTrend = 0;
+    private double liabilityTrend = 0;
+    private double accountTrend = 0;
+
+    private string GetTrendIcon(double trend)
+    {
+        if (trend > 0) return Icons.Material.Filled.TrendingUp;
+        if (trend < 0) return Icons.Material.Filled.TrendingDown;
+        return Icons.Material.Filled.TrendingFlat;
+    }
+
+    private Color GetTrendColor(double trend)
+    {
+        if (trend > 0) return Color.Success;
+        if (trend < 0) return Color.Error;
+        return Color.Default;
+    }
+
+    private string GetTrendArrow(double trend)
+    {
+        if (trend > 0) return "↑";
+        if (trend < 0) return "↓";
+        return "";
+    }
+}
+

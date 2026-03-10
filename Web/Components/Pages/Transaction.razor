@@ -1,0 +1,303 @@
+@page "/transactions"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application.DTO
+@using Core.Application
+@using Core.Domain
+@using Infrastructure
+@using MudBlazor
+
+@inject ITransactionService TransactionService
+@inject IAccountService AccountService
+@inject IStore Store
+@inject IDialogService DialogService
+
+<PageTitle>Transactions</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Transactions</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddTransactionDialog"
+            Class="mb-4">
+        Add Transaction
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Filters</MudText>
+        <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudSelect T="string" @bind-Value="selectedAccountId" Label="Account" Variant="Variant.Outlined" Clearable="true">
+                <MudSelectItem T="string" Value="@(string.Empty)">All Accounts</MudSelectItem>
+                @foreach (var account in accounts)
+                {
+                    <MudSelectItem T="string" Value="@account.Id">@account.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudSelect T="string" @bind-Value="selectedCategoryId" Label="Category" Variant="Variant.Outlined" Clearable="true">
+                <MudSelectItem T="string" Value="@(string.Empty)">All Categories</MudSelectItem>
+                @foreach (var category in Store.Categories.Values)
+                {
+                    <MudSelectItem T="string" Value="@category.Id">@category.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudSelect T="TransactionKind?" @bind-Value="selectedKind" Label="Type" Variant="Variant.Outlined" Clearable="true">
+                <MudSelectItem T="TransactionKind?" Value="@(null)">All Types</MudSelectItem>
+                @foreach (var kind in Enum.GetValues(typeof(TransactionKind)).Cast<TransactionKind>())
+                {
+                    <MudSelectItem T="TransactionKind?" Value="@kind">@kind</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+    </MudGrid>
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Income</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalIncome.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Expenses</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalExpense.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Transfers</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary">@totalTransfer.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Net</MudText>
+                    <MudText Typo="Typo.h5" Color="@(netAmount >= 0 ? Color.Success : Color.Error)">@netAmount.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="filteredTransactions"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.Date" Title="Date" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    @context.Item.Date.ToLocalTime().ToString("g")
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Kind" Title="Type" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudChip T="string" Color="@GetKindColor(context.Item.Kind)" Size="Size.Small">@context.Item.Kind</MudChip>
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.Amount" Title="Amount" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="@GetAmountColor(context.Item.Kind)" Weight="Weight.Bold">@context.Item.Amount.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="From Account" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @GetAccountName(context.Item.FromAccountId)
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="To Account" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @GetAccountName(context.Item.ToAccountId)
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Category" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @GetCategoryName(context.Item.CategoryId)
+                </CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.Note" Title="Note" Sortable="true" Filterable="true" />
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditTransaction(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteTransaction(context.Item.Id))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="TransactionDto" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<TransactionDto> allTransactions = new();
+    private List<TransactionDto> filteredTransactions = new();
+    private List<AccountDto> accounts = new();
+    private bool loading = false;
+
+    private string? selectedAccountId;
+    private string? selectedCategoryId;
+    private TransactionKind? selectedKind;
+
+    private decimal totalIncome;
+    private decimal totalExpense;
+    private decimal totalTransfer;
+    private decimal netAmount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+        await LoadTransactionsAsync();
+    }
+
+    private async Task LoadTransactionsAsync()
+    {
+        loading = true;
+        try
+        {
+            allTransactions = (await TransactionService.GetRecentTransactionsAsync(1000)).ToList();
+            ApplyFilters();
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        var filtered = allTransactions.AsEnumerable();
+
+        if (!string.IsNullOrEmpty(selectedAccountId))
+        {
+            filtered = filtered.Where(t =>
+                t.FromAccountId == selectedAccountId || t.ToAccountId == selectedAccountId);
+        }
+
+        if (!string.IsNullOrEmpty(selectedCategoryId))
+        {
+            filtered = filtered.Where(t => t.CategoryId == selectedCategoryId);
+        }
+
+        if (selectedKind.HasValue)
+        {
+            filtered = filtered.Where(t => t.Kind == selectedKind.Value);
+        }
+
+        filteredTransactions = filtered.OrderByDescending(t => t.Date).ToList();
+        CalculateSummary();
+    }
+
+    private void ClearFilters()
+    {
+        selectedAccountId = null;
+        selectedCategoryId = null;
+        selectedKind = null;
+        ApplyFilters();
+    }
+
+    private void CalculateSummary()
+    {
+        totalIncome = filteredTransactions.Where(t => t.Kind == TransactionKind.Income).Sum(t => t.Amount);
+        totalExpense = filteredTransactions.Where(t => t.Kind == TransactionKind.Expense).Sum(t => t.Amount);
+        totalTransfer = filteredTransactions.Where(t => t.Kind == TransactionKind.Transfer).Sum(t => t.Amount);
+        netAmount = totalIncome - totalExpense;
+    }
+
+    private string GetAccountName(string? accountId)
+    {
+        if (string.IsNullOrEmpty(accountId))
+            return "—";
+
+        var account = accounts.FirstOrDefault(a => a.Id == accountId);
+        return account?.Name ?? accountId.Substring(0, 8) + "...";
+    }
+
+    private string? GetCategoryName(string? categoryId)
+    {
+        if (string.IsNullOrEmpty(categoryId))
+            return null;
+
+        return Store.Categories.TryGetValue(categoryId, out var cat) ? cat.Name : null;
+    }
+
+    private Color GetKindColor(TransactionKind kind)
+    {
+        return kind switch
+        {
+            TransactionKind.Income => Color.Success,
+            TransactionKind.Expense => Color.Error,
+            TransactionKind.Transfer => Color.Primary,
+            _ => Color.Default
+        };
+    }
+
+    private Color GetAmountColor(TransactionKind kind)
+    {
+        return kind switch
+        {
+            TransactionKind.Income => Color.Success,
+            TransactionKind.Expense => Color.Error,
+            _ => Color.Default
+        };
+    }
+
+    private async Task OpenAddTransactionDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<AddTransactionDialog>("Add Transaction", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadTransactionsAsync();
+        }
+    }
+
+    private void EditTransaction(TransactionDto transaction)
+    {
+        // TODO: Implement edit dialog
+    }
+
+    private async Task DeleteTransaction(string transactionId)
+    {
+        await LoadTransactionsAsync();
+    }
+}
+
+

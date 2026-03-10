@@ -1,0 +1,113 @@
+﻿@inherits LayoutComponentBase
+@using MudBlazor
+@using Microsoft.EntityFrameworkCore.Metadata.Internal
+@inject NavigationManager Navigation
+
+
+
+@* Required *@
+<MudThemeProvider DefaultScrollbar="true"  @bind-IsDarkMode="@_isDarkMode" Theme="_theme" />
+<MudPopoverProvider />
+
+@* Needed for dialogs *@
+<MudDialogProvider />
+
+@* Needed for snackbars *@
+<MudSnackbarProvider />
+
+<MudLayout>
+   <MudAppBar>
+    <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                   Color="Color.Inherit"
+                   Edge="Edge.Start"
+                   OnClick="@((e) => DrawerToggle())" />
+
+    <MudText Typo="Typo.h6" Class="ml-2">CRM</MudText>
+
+    <MudSpacer />
+
+    <MudIconButton Icon="@(_isDarkMode 
+        ? Icons.Material.Filled.DarkMode 
+        : Icons.Material.Filled.LightMode)"
+        Color="Color.Inherit"
+        OnClick="ToggleDarkMode" />
+
+    <MudLink Href="/account/login"" Color="Color.Inherit" Class="ml-4">
+        <MudIcon Icon="@Icons.Material.Filled.Logout" />
+    </MudLink>
+       @* User Profile Section *@
+        @if (UserContext.IsAuthenticated)
+        {
+            <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                <ActivatorContent>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="cursor-pointer ml-2">
+                        <MudAvatar Color="Color.Secondary" Size="Size.Small">@UserContext.Initials</MudAvatar>
+                        <div Class="d-sm-none d-md-flex">
+                            <MudStack Spacing="0">
+                                <MudText Typo="Typo.body2" Style="line-height: 1.2;">@UserContext.UserName</MudText>
+                                <MudText Typo="Typo.caption" Style="line-height: 1.2; opacity: 0.8;">@UserContext.Email</MudText>
+                            </MudStack>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" />
+                    </MudStack>
+                </ActivatorContent>
+                <ChildContent>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Person">Profile</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="HandleLogout">Logout</MudMenuItem>
+                </ChildContent>
+            </MudMenu>
+        }
+        else
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Logout" 
+                           Color="Color.Inherit" 
+                           OnClick="HandleLogout"
+                           title="Logout" />
+        }
+</MudAppBar>
+    <MudDrawer @bind-Open="@_drawerOpen">
+       <NavMenu />
+    </MudDrawer>
+    <MudMainContent>
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+
+
+@code {
+
+    private bool _isDarkMode = false;
+    private bool _drawerOpen = true;
+
+    private MudTheme _theme = new(){
+        PaletteLight = new PaletteLight()
+        {
+            Primary = Colors.Blue.Default,
+            Secondary = Colors.Green.Accent4,
+            AppbarBackground = Colors.Blue.Default,
+        },
+        PaletteDark = new PaletteDark()
+        {
+            Primary = Colors.Blue.Lighten1
+        },
+    };
+
+    private void ToggleDarkMode()
+    {
+        _isDarkMode = !_isDarkMode;
+    }
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+      private void HandleLogout()
+    {
+        Navigation.NavigateTo("/account/logout", forceLoad: true);
+    }
+
+  
+}
+

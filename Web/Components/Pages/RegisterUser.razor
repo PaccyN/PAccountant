@@ -1,0 +1,175 @@
+@page "/register"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Domain.Entities
+@using Microsoft.AspNetCore.Identity
+@using MudBlazor
+
+@inject UserManager<User> UserManager
+@inject NavigationManager Navigation
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudPaper Elevation="3" Class="pa-6">
+        <MudText Typo="Typo.h4" GutterBottom="true" Align="Align.Center">Register New User</MudText>
+        
+        <EditForm Model="Input" OnValidSubmit="SubmitRegistration">
+            <DataAnnotationsValidator />
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Input.FullName" 
+                                  Label="Full Name" 
+                                  Variant="Variant.Outlined" 
+                                  Required="true"
+                                  RequiredError="Full name is required!" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Input.Email" 
+                                  Label="Email" 
+                                  Variant="Variant.Outlined" 
+                                  Required="true"
+                                  RequiredError="Email is required!"
+                                  InputType="InputType.Email"
+                                  Validation="@(new Func<string, string?>(ValidateEmail))" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Input.Password" 
+                                  Label="Password" 
+                                  Variant="Variant.Outlined" 
+                                  Required="true"
+                                  RequiredError="Password is required!"
+                                  InputType="@(showPassword ? InputType.Text : InputType.Password)"
+                                  Adornment="Adornment.End"
+                                  AdornmentIcon="@(showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                                  OnAdornmentClick="TogglePasswordVisibility" />
+                    <MudText Typo="Typo.caption" Color="Color.Default">
+                        Password must: have 8+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Input.ConfirmPassword" 
+                                  Label="Confirm Password" 
+                                  Variant="Variant.Outlined" 
+                                  Required="true"
+                                  RequiredError="Please confirm your password!"
+                                  InputType="@(showPassword ? InputType.Text : InputType.Password)"
+                                  Validation="@(new Func<string, string?>(ValidatePasswordMatch))" />
+                </MudItem>
+                <MudItem xs="12" Class="d-flex justify-center mt-4">
+                    <MudButton ButtonType="ButtonType.Submit" 
+                               Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               Size="Size.Large"
+                               FullWidth="true"
+                               Disabled="isLoading">
+                        @if (isLoading)
+                        {
+                            <MudProgressCircular Class="mr-2" Size="Size.Small" Indeterminate="true" />
+                        }
+                        Register
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </EditForm>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-4">@errorMessage</MudAlert>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <MudAlert Severity="Severity.Success" Class="mt-4">@successMessage</MudAlert>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Align="Align.Center">
+            Already have an account? <MudLink Href="/login">Login here</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private InputModel Input = new();
+    private bool showPassword = false;
+    private bool isLoading = false;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private string? ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+        
+        if (!email.Contains('@') || !email.Contains('.'))
+            return "Please enter a valid email address";
+        
+        return null;
+    }
+
+    private string? ValidatePasswordMatch(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            return null;
+        
+        if (password != Input.Password)
+            return "Passwords do not match";
+        
+        return null;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task SubmitRegistration()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        isLoading = true;
+
+        try
+        {
+            var user = new User
+            {
+                UserName = Input.Email,
+                Email = Input.Email,
+                FullName = Input.FullName
+            };
+
+            var result = await UserManager.CreateAsync(user, Input.Password);
+            
+            if (result.Succeeded)
+            {
+                successMessage = "Registration successful! Redirecting to login...";
+                
+                // Redirect to login after a short delay
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = string.Join(", ", result.Errors.Select(e => e.Description));
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private class InputModel
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}
+

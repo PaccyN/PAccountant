@@ -1,0 +1,227 @@
+@page "/reports"
+@namespace Web.Pages
+@using Core.Application.Services
+@using Core.Application.DTOs
+@using Infrastructure
+@using MudBlazor
+
+@inject IFinancialReportService FinancialReportService
+@inject ITransactionService TransactionService
+@inject InMemoryStore Store
+
+<MudText Typo="Typo.h3" GutterBottom="true">Financial Reports</MudText>
+
+@if (financialSummary != null)
+{
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Financial Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-4" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle1">Total Assets</MudText>
+                    <MudText Typo="Typo.h4" Color="Color.Success">@financialSummary.TotalAssets.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-4" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle1">Total Liabilities</MudText>
+                    <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalLiabilities.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudPaper Class="pa-4" Elevation="0" Color="Color.Primary">
+                    <MudText Typo="Typo.subtitle1">Net Worth</MudText>
+                    <MudText Typo="Typo.h4" Color="Color.Inherit">@financialSummary.NetWorth.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Account Balances</MudText>
+        @if (financialSummary.AccountBalances.Any())
+        {
+            <MudTable Items="@financialSummary.AccountBalances" Hover="true">
+                <HeaderContent>
+                    <MudTh>Account</MudTh>
+                    <MudTh>Balance</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @{
+                            var account = Store.Accounts.Values.FirstOrDefault(a => a.Id == context.Key);
+                        }
+                        @(account?.Name ?? "Unknown")
+                    </MudTd>
+                    <MudTd>@context.Value.ToString("C")</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Assets</MudText>
+        @if (financialSummary.AssetValues.Any())
+        {
+            <MudTable Items="@financialSummary.AssetValues" Hover="true">
+                <HeaderContent>
+                    <MudTh>Asset</MudTh>
+                    <MudTh>Value</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @{
+                            var asset = Store.Assets.Values.FirstOrDefault(a => a.Id == context.Key);
+                        }
+                        @(asset?.Name ?? "Unknown")
+                    </MudTd>
+                    <MudTd>@context.Value.ToString("C")</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Liabilities</MudText>
+        @if (financialSummary.LiabilityValues.Any())
+        {
+            <MudTable Items="@financialSummary.LiabilityValues" Hover="true">
+                <HeaderContent>
+                    <MudTh>Liability</MudTh>
+                    <MudTh>Amount</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @{
+                            var liability = Store.Liabilities.Values.FirstOrDefault(l => l.Id == context.Key);
+                        }
+                        @(liability?.Name ?? "Unknown")
+                    </MudTd>
+                    <MudTd>@context.Value.ToString("C")</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+}
+
+<MudPaper Class="pa-4 mb-4" Elevation="2">
+    <MudText Typo="Typo.h5" GutterBottom="true">Category Spending Summary</MudText>
+    @if (budgetSummaries.Any())
+    {
+        <MudTable Items="@budgetSummaries" Hover="true" RowClassFunc="RowClassFunc">
+            <HeaderContent>
+                <MudTh>Category</MudTh>
+                <MudTh>Monthly Limit</MudTh>
+                <MudTh>Current Spending</MudTh>
+                <MudTh>Remaining</MudTh>
+                <MudTh>Status</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.CategoryName</MudTd>
+                <MudTd>@context.MonthlyLimit.ToString("C")</MudTd>
+                <MudTd>@context.CurrentMonthSpending.ToString("C")</MudTd>
+                <MudTd>@context.RemainingBudget.ToString("C")</MudTd>
+                <MudTd>
+                    @if (context.IsExceeded)
+                    {
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">Exceeded</MudChip>
+                    }
+                    else if (context.MonthlyLimit > 0)
+                    {
+                        var percentage = context.MonthlyLimit > 0 ? (double)(context.CurrentMonthSpending / context.MonthlyLimit) * 100 : 0;
+                        <MudChip T="string" Color="@GetBudgetColor(percentage)" Size="Size.Small">@((int)percentage)%</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small">No Limit</MudChip>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+    else
+    {
+        <MudText>No budgets configured yet.</MudText>
+    }
+</MudPaper>
+
+<MudPaper Class="pa-4" Elevation="2">
+    <MudText Typo="Typo.h5" GutterBottom="true">Transaction Analysis</MudText>
+    <MudPaper Class="pa-3 mb-3" Elevation="0" Color="Color.Default">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.subtitle1">Filter by Month:</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" Value="@selectedMonth" ValueChanged="HandleMonthChange" InputType="InputType.Month" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    @if (transactionsByKind != null)
+    {
+        <MudTable Items="@GetTransactionGroups()" Hover="true">
+            <HeaderContent>
+                <MudTh>Transaction Type</MudTh>
+                <MudTh>Count</MudTh>
+                <MudTh>Total Amount</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Key</MudTd>
+                <MudTd>@context.Count()</MudTd>
+                <MudTd>@context.Sum(t => t.Amount).ToString("C")</MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+</MudPaper>
+
+@code {
+    private FinancialSummaryDto? financialSummary;
+    private List<CategoryBudgetSummaryDto> budgetSummaries = new();
+    private IEnumerable<IGrouping<Core.Domain.TransactionKind, Core.Application.DTO.TransactionDto>>? transactionsByKind;
+    private string selectedMonth = DateTime.Now.ToString("yyyy-MM");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshData();
+    }
+
+    private async Task RefreshData()
+    {
+        financialSummary = await FinancialReportService.GetFinancialSummaryAsync();
+        budgetSummaries = (await FinancialReportService.GetAllCategoryBudgetsAsync()).ToList();
+
+        var dt = DateTime.Parse(selectedMonth + "-01");
+        var monthStart = new DateTime(dt.Year, dt.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+        var transactions = await TransactionService.GetTransactionsByDateRangeAsync(monthStart, monthEnd);
+        transactionsByKind = transactions.ToLookup(t => t.Kind);
+    }
+
+    private async Task HandleMonthChange(string newValue)
+    {
+        selectedMonth = newValue;
+        await RefreshData();
+    }
+
+    private IEnumerable<IGrouping<Core.Domain.TransactionKind, Core.Application.DTO.TransactionDto>> GetTransactionGroups()
+    {
+        return transactionsByKind ?? Enumerable.Empty<IGrouping<Core.Domain.TransactionKind, Core.Application.DTO.TransactionDto>>();
+    }
+
+    private Color GetBudgetColor(double percentage)
+    {
+        if (percentage >= 100) return Color.Error;
+        if (percentage >= 80) return Color.Warning;
+        return Color.Success;
+    }
+
+    private string RowClassFunc(CategoryBudgetSummaryDto budget, int rowNumber)
+    {
+        if (budget.IsExceeded)
+            return "mud-theme-error";
+        return string.Empty;
+    }
+}
+

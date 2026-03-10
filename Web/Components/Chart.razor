@@ -1,0 +1,49 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<div style="position: relative; height: @Height; width: @Width">
+    <canvas id="@ChartId"></canvas>
+</div>
+
+@code {
+    [Parameter]
+    public string ChartId { get; set; } = "chart";
+
+    [Parameter]
+    public string ChartType { get; set; } = "bar";
+
+    [Parameter]
+    public string[] Labels { get; set; } = Array.Empty<string>();
+
+    [Parameter]
+    public double[] Data { get; set; } = Array.Empty<double>();
+
+    [Parameter]
+    public string[] BackgroundColors { get; set; } = Array.Empty<string>();
+
+    [Parameter]
+    public string Label { get; set; } = "Data";
+
+    [Parameter]
+    public string Height { get; set; } = "300px";
+
+    [Parameter]
+    public string Width { get; set; } = "100%";
+
+    [Parameter]
+    public string Title { get; set; } = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Data.Length > 0)
+        {
+            await CreateChart();
+        }
+    }
+
+    private async Task CreateChart()
+    {
+        await JS.InvokeVoidAsync("createChart", ChartId, ChartType, Labels, Data, BackgroundColors, Label, Title);
+    }
+}
+

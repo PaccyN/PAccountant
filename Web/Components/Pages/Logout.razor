@@ -1,0 +1,36 @@
+@page "/account/logout"
+@layout EmptyLayout
+
+@using MudBlazor
+@inject NavigationManager Navigation
+@inject HttpClient Http
+
+<PageTitle>Logging out...</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-16">
+    <MudCard Elevation="3">
+        <MudCardContent>
+            <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-4">Signing you out...</MudText>
+            <MudProgressLinear Indeterminate="true" />
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Http.PostAsync("/api/logout", null);
+        }
+        catch
+        {
+            // Ignore errors
+        }
+        
+        // Navigate to login page after a short delay
+        await Task.Delay(500);
+        Navigation.NavigateTo("/login", forceLoad: true);
+    }
+}
+

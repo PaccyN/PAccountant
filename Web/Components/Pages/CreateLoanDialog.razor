@@ -1,0 +1,184 @@
+
+@namespace Web.Pages
+@using Application.DTO
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application
+@using Core.Domain
+@using MudBlazor
+
+@inject ILoanService LoanService
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="form" @bind-IsValid="@formValid">
+            <MudSelect T="string" @bind-Value="fromAccountId" 
+                       Label="From Account (Source of Funds)" 
+                       Variant="Variant.Outlined" 
+                       Required="true"
+                       RequiredError="Please select an account!"
+                       Class="mb-3">
+                <MudSelectItem T="string" Value="@("")">-- Select Account --</MudSelectItem>
+                @foreach (var account in accounts)
+                {
+                    <MudSelectItem T="string" Value="@account.Id">
+                        @account.Name
+                    </MudSelectItem>
+                }
+            </MudSelect>
+            
+            <MudTextField @bind-Value="loanDto.Borrower" 
+                          Label="Borrower Name" 
+                          Required="true" 
+                          RequiredError="Borrower name is required!"
+                          Class="mb-3" />
+            
+            <MudNumericField @bind-Value="loanDto.Amount" 
+                             Label="Amount" 
+                             Required="true"
+                             RequiredError="Amount is required!"
+                             Adornment="Adornment.Start"
+                             AdornmentText="$"
+                             Class="mb-3" />
+            
+            <MudNumericField @bind-Value="loanDto.InterestRate" 
+                             Label="Interest Rate (%)" 
+                             Required="true"
+                             RequiredError="Interest rate is required!"
+                             Min="0"
+                             Max="100"
+                             Class="mb-3" />
+            
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       OnClick="CalculateAmountToPay"
+                       Class="mb-3">
+                Calculate Amount to Pay
+            </MudButton>
+            
+            <MudNumericField @bind-Value="loanDto.AmountToPay" 
+                             Label="Amount to Pay" 
+                             ReadOnly="true"
+                             Adornment="Adornment.Start"
+                             AdornmentText="$"
+                             Class="mb-3" />
+            
+            <MudDatePicker @bind-Date="loanDto.LoanDate" 
+                           Label="Loan Date"
+                           Class="mb-3" />
+            
+            <MudTextField @bind-Value="loanDto.Description" 
+                          Label="Description" 
+                          Lines="2"
+                          Class="mb-3" />
+            
+            <MudSelect @bind-Value="loanDto.Status" 
+                       Label="Status" 
+                       Required="true"
+                       Class="mb-3">
+                <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                <MudSelectItem Value="@("Paid")">Paid</MudSelectItem>
+                <MudSelectItem Value="@("Overdue")">Overdue</MudSelectItem>
+                <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+            </MudSelect>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="Submit" 
+                   Disabled="@(!formValid)">
+            Create Loan
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private MudForm form = null!;
+    private bool formValid = false;
+    private List<AccountDto> accounts = new();
+    private string fromAccountId = string.Empty;
+    
+    private LoanCreateDTO loanDto = new LoanCreateDTO
+    {
+        LoanDate = DateTime.UtcNow,
+        Status = "Active"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+    }
+
+    private void CalculateAmountToPay()
+    {
+        if (loanDto.Amount > 0 && loanDto.InterestRate > 0)
+        {
+            loanDto.AmountToPay = loanDto.Amount * (1 + loanDto.InterestRate / 100);
+        }
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        
+        if (formValid)
+        {
+            try
+            {
+                // Set the account ID from the selected account
+                loanDto.AccountId = fromAccountId;
+                
+                // Get the currency from the selected account if available
+                if (!string.IsNullOrEmpty(fromAccountId))
+                {
+                    var selectedAccount = accounts.FirstOrDefault(a => a.Id == fromAccountId);
+                    if (selectedAccount != null)
+                    {
+                        loanDto.CurrencyId = selectedAccount.CurrencyCode;
+                    }
+                }
+                
+                // Create the loan first
+                var loan = await LoanService.CreateLoanAsync(loanDto);
+                
+                // Record the transaction (money going OUT from account)
+                if (!string.IsNullOrEmpty(fromAccountId))
+                {
+                    var transaction = new Core.Domain.Transaction
+                    {
+                        Kind = TransactionKind.LoanGiven,
+                        FromAccountId = fromAccountId,
+                        ToAccountId = string.Empty,
+                        Amount = loanDto.Amount,
+                        CurrencyCode = loanDto.CurrencyId,
+                        Date = DateTime.UtcNow,
+                        CategoryId = string.Empty,
+                        Note = $"Loan given to {loanDto.Borrower}"
+                    };
+
+                    await TransactionService.AddTransactionAsync(transaction);
+                }
+                
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            catch (Exception ex)
+            {
+                // Log error or show notification
+                Console.WriteLine($"Error creating loan: {ex.Message}");
+            }
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}
+

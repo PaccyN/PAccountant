@@ -1,0 +1,295 @@
+@page "/profile"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
+
+@inject IUserService UserService
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+@inject NavigationManager NavigationManager
+
+<AuthorizeView>
+    <Authorized Context="authContext">
+        <PageTitle>User Profile</PageTitle>
+
+        <MudText Typo="Typo.h3" GutterBottom="true">My Profile</MudText>
+
+        <MudGrid>
+            <!-- Profile Information Card -->
+            <MudItem xs="12" md="6">
+                <MudPaper Class="pa-4" Elevation="2">
+                    <MudText Typo="Typo.h5" GutterBottom="true">Profile Information</MudText>
+                    
+                    @if (!isEditing)
+                    {
+                        <MudStack Spacing="2">
+                            <MudStack Row="true" Justify="Justify.SpaceBetween">
+                                <MudText><strong>Full Name:</strong></MudText>
+                                <MudText>@userProfile?.FullName</MudText>
+                            </MudStack>
+                            <MudStack Row="true" Justify="Justify.SpaceBetween">
+                                <MudText><strong>Email:</strong></MudText>
+                                <MudText>@userProfile?.Email</MudText>
+                            </MudStack>
+                            <MudStack Row="true" Justify="Justify.SpaceBetween">
+                                <MudText><strong>Phone:</strong></MudText>
+                                <MudText>@(!string.IsNullOrEmpty(userProfile?.PhoneNumber) ? userProfile.PhoneNumber : "Not set")</MudText>
+                            </MudStack>
+                            <MudStack Row="true" Justify="Justify.SpaceBetween">
+                                <MudText><strong>Member Since:</strong></MudText>
+                                <MudText>@userProfile?.CreatedAt.ToLocalTime().ToString("MMMM dd, yyyy")</MudText>
+                            </MudStack>
+                            @if (userProfile?.UpdatedAt.HasValue == true)
+                            {
+                                <MudStack Row="true" Justify="Justify.SpaceBetween">
+                                    <MudText><strong>Last Updated:</strong></MudText>
+                                    <MudText>@userProfile?.UpdatedAt?.ToLocalTime().ToString("MMMM dd, yyyy")</MudText>
+                                </MudStack>
+                            }
+                            <MudButton Color="Color.Primary" 
+                                       Variant="Variant.Filled" 
+                                       Class="mt-4"
+                                       OnClick="BeginEdit">
+                                Edit Profile
+                            </MudButton>
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <EditForm Model="editModel" OnValidSubmit="SaveProfile">
+                            <DataAnnotationsValidator />
+                            <MudStack Spacing="2">
+                                <MudTextField @bind-Value="editModel.FullName" 
+                                              Label="Full Name" 
+                                              Variant="Variant.Outlined" 
+                                              Required="true"
+                                              RequiredError="Full name is required!" />
+                                
+                                <MudTextField @bind-Value="editModel.PhoneNumber" 
+                                              Label="Phone Number" 
+                                              Variant="Variant.Outlined" />
+                                
+                                <MudTextField Value="@userProfile?.Email" 
+                                              Label="Email" 
+                                              Variant="Variant.Outlined" 
+                                              Disabled="true" />
+                                
+                                <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2" Class="mt-4">
+                                    <MudButton Variant="Variant.Outlined" 
+                                               Color="Color.Default"
+                                               OnClick="CancelEdit">
+                                        Cancel
+                                    </MudButton>
+                                    <MudButton Variant="Variant.Filled" 
+                                               Color="Color.Primary" 
+                                               ButtonType="ButtonType.Submit"
+                                               Disabled="isSaving">
+                                        @if (isSaving)
+                                        {
+                                            <MudProgressCircular Class="mr-2" Size="Size.Small" Indeterminate="true" />
+                                        }
+                                        Save Changes
+                                    </MudButton>
+                                </MudStack>
+                            </MudStack>
+                        </EditForm>
+                    }
+                    
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <MudAlert Severity="Severity.Success" Class="mt-4">@successMessage</MudAlert>
+                    }
+                    
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <MudAlert Severity="Severity.Error" Class="mt-4">@errorMessage</MudAlert>
+                    }
+                </MudPaper>
+            </MudItem>
+
+            <!-- Account Statistics Card -->
+            <MudItem xs="12" md="6">
+                <MudPaper Class="pa-4" Elevation="2">
+                    <MudText Typo="Typo.h5" GutterBottom="true">Account Statistics</MudText>
+                    
+                    <MudStack Spacing="2">
+                        <MudStack Row="true" Justify="Justify.SpaceBetween">
+                            <MudText><strong>Total Accounts:</strong></MudText>
+                            <MudText Color="Color.Primary">@accountCount</MudText>
+                        </MudStack>
+                        <MudStack Row="true" Justify="Justify.SpaceBetween">
+                            <MudText><strong>Total Transactions:</strong></MudText>
+                            <MudText Color="Color.Primary">@transactionCount</MudText>
+                        </MudStack>
+                        <MudStack Row="true" Justify="Justify.SpaceBetween">
+                            <MudText><strong>Total Balance:</strong></MudText>
+                            <MudText Color="Color.Success">@totalBalance.ToString("C")</MudText>
+                        </MudStack>
+                    </MudStack>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <!-- Quick Actions -->
+        <MudPaper Class="pa-4 mt-4" Elevation="2">
+            <MudText Typo="Typo.h5" GutterBottom="true">Quick Actions</MudText>
+            
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Outlined" 
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.AccountBalance"
+                           Href="/accounts">
+                    Manage Accounts
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" 
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.Receipt"
+                           Href="/transactions">
+                    View Transactions
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" 
+                           Color="Color.Info"
+                           StartIcon="@Icons.Material.Filled.Home"
+                           Href="/home">
+                    Dashboard
+                </MudButton>
+            </MudStack>
+        </MudPaper>
+    </Authorized>
+    <NotAuthorized>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+            <MudPaper Class="pa-4" Elevation="2">
+                <MudText Typo="Typo.h5" Color="Color.Warning">Access Denied</MudText>
+                <MudText Class="mt-2">Please log in to view your profile.</MudText>
+                <MudButton Color="Color.Primary" 
+                           Variant="Variant.Filled" 
+                           Href="/login" 
+                           Class="mt-4">
+                    Login
+                </MudButton>
+            </MudPaper>
+        </MudContainer>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationStateTask { get; set; } = default!;
+
+    private UserDto? userProfile;
+    private bool isEditing = false;
+    private bool isSaving = false;
+    private string? successMessage;
+    private string? errorMessage;
+    
+    // Statistics
+    private int accountCount;
+    private int transactionCount;
+    private decimal totalBalance;
+
+    // Edit model
+    private EditProfileModel editModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserProfileAsync();
+    }
+
+    private async Task LoadUserProfileAsync()
+    {
+        var authState = await authenticationStateTask;
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userId))
+            {
+                userProfile = await UserService.GetUserProfileAsync(userId);
+                
+                // Load statistics
+                var accounts = await AccountService.GetAllAccountsAsync();
+                accountCount = accounts.Count();
+                totalBalance = accounts.Sum(a => a.Balance);
+                
+                var transactions = await TransactionService.GetRecentTransactionsAsync(1000);
+                transactionCount = transactions.Count();
+            }
+        }
+    }
+
+    private void BeginEdit()
+    {
+        if (userProfile != null)
+        {
+            editModel = new EditProfileModel
+            {
+                FullName = userProfile.FullName,
+                PhoneNumber = userProfile.PhoneNumber
+            };
+            isEditing = true;
+            successMessage = null;
+            errorMessage = null;
+        }
+    }
+
+    private void CancelEdit()
+    {
+        isEditing = false;
+        editModel = new EditProfileModel();
+    }
+
+    private async Task SaveProfile()
+    {
+        isSaving = true;
+        successMessage = null;
+        errorMessage = null;
+
+        try
+        {
+            var authState = await authenticationStateTask;
+            var user = authState.User;
+            var userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var request = new UpdateUserProfileRequest
+                {
+                    FullName = editModel.FullName,
+                    PhoneNumber = editModel.PhoneNumber
+                };
+
+                var updatedUser = await UserService.UpdateUserProfileAsync(userId, request);
+                
+                if (updatedUser != null)
+                {
+                    userProfile = updatedUser;
+                    successMessage = "Profile updated successfully!";
+                    isEditing = false;
+                }
+                else
+                {
+                    errorMessage = "Failed to update profile. User not found.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private class EditProfileModel
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
+    }
+}

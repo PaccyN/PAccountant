@@ -1,0 +1,311 @@
+@page "/budgets"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.Services
+@using Core.Domain
+@using Core.Application
+@using MudBlazor
+
+@inject IBudgetService BudgetService
+@inject ITransactionService TransactionService
+@inject IStore Store
+@inject IDialogService DialogService
+
+<PageTitle>Budgets</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Budgets</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddBudgetDialog"
+            Class="mb-4">
+        Add Budget
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Budgets</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary">@budgets.Count</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Monthly Limit</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalBudgetLimit.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Spent</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalSpent.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Remaining</MudText>
+                    <MudText Typo="Typo.h5" Color="@(totalRemaining >= 0 ? Color.Success : Color.Error)">@totalRemaining.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="budgetSummaries"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.CategoryName" Title="Category" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.MonthlyLimit" Title="Monthly Limit" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    @context.Item.MonthlyLimit.ToString("C")
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.CurrentMonthSpending" Title="Spent" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    @context.Item.CurrentMonthSpending.ToString("C")
+                </CellTemplate>
+            </PropertyColumn>
+            <PropertyColumn Property="x => x.RemainingBudget" Title="Remaining" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="@(context.Item.RemainingBudget >= 0 ? Color.Success : Color.Error)">
+                        @context.Item.RemainingBudget.ToString("C")
+                    </MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Progress" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @{
+                        var percentage = context.Item.MonthlyLimit > 0 ? (double)(context.Item.CurrentMonthSpending / context.Item.MonthlyLimit) * 100 : 0;
+                    }
+                    <MudProgressLinear Color="@GetProgressColor(percentage)" Value="@Math.Min(percentage, 100)" Max="100" Class="my-2" />
+                    <MudText Typo="Typo.caption">@((int)percentage)%</MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Status" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    @if (context.Item.IsExceeded)
+                    {
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">Exceeded</MudChip>
+                    }
+                    else if (context.Item.MonthlyLimit > 0)
+                    {
+                        var percentage = (double)(context.Item.CurrentMonthSpending / context.Item.MonthlyLimit) * 100;
+                        <MudChip T="string" Color="@GetBudgetColor(percentage)" Size="Size.Small">@((int)percentage)%</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small">No Limit</MudChip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditBudget(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteBudget(context.Item.CategoryId))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="BudgetSummaryViewModel" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<Budget> budgets = new();
+    private List<BudgetSummaryViewModel> budgetSummaries = new();
+    private bool loading = false;
+
+    private decimal totalBudgetLimit = 0;
+    private decimal totalSpent = 0;
+    private decimal totalRemaining = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBudgetsAsync();
+    }
+
+    private async Task LoadBudgetsAsync()
+    {
+        loading = true;
+        try
+        {
+            budgets = (await BudgetService.GetAllBudgetsAsync()).ToList();
+            
+            // Calculate spending for each budget
+            budgetSummaries = new List<BudgetSummaryViewModel>();
+            var now = DateTime.UtcNow;
+            var monthStart = new DateTime(now.Year, now.Month, 1);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+            foreach (var budget in budgets)
+            {
+                var categoryName = GetCategoryName(budget.CategoryId);
+                var transactions = await TransactionService.GetTransactionsByCategoryAsync(budget.CategoryId);
+                var spent = transactions
+                    .Where(t => t.Kind == TransactionKind.Expense && t.Date >= monthStart && t.Date <= monthEnd)
+                    .Sum(t => t.Amount);
+
+                budgetSummaries.Add(new BudgetSummaryViewModel
+                {
+                    CategoryId = budget.CategoryId,
+                    CategoryName = categoryName,
+                    MonthlyLimit = budget.MonthlyLimit,
+                    CurrentMonthSpending = spent
+                });
+            }
+
+            totalBudgetLimit = budgetSummaries.Sum(b => b.MonthlyLimit);
+            totalSpent = budgetSummaries.Sum(b => b.CurrentMonthSpending);
+            totalRemaining = totalBudgetLimit - totalSpent;
+
+            // Show message box if any budget is exceeded
+            if (budgetSummaries.Any(b => b.IsExceeded))
+            {
+                var parameters = new DialogParameters
+                {
+                    ["ContentText"] = "You have reached your Monthly Budget",
+                    ["ButtonText"] = "OK",
+                    ["Color"] = Color.Warning
+                };
+
+                var options = new DialogOptions 
+                { 
+                    CloseButton = true, 
+                    MaxWidth = MaxWidth.Small 
+                };
+
+                await DialogService.ShowAsync<ConfirmDialog>("Budget Exceeded", parameters, options);
+            }
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private string GetCategoryName(string categoryId)
+    {
+        if (string.IsNullOrEmpty(categoryId))
+            return "Unknown";
+
+        return Store.Categories.TryGetValue(categoryId, out var cat) ? cat.Name : categoryId;
+    }
+
+    private Color GetProgressColor(double percentage)
+    {
+        if (percentage >= 100) return Color.Error;
+        if (percentage >= 80) return Color.Warning;
+        return Color.Success;
+    }
+
+    private Color GetBudgetColor(double percentage)
+    {
+        if (percentage >= 100) return Color.Error;
+        if (percentage >= 80) return Color.Warning;
+        return Color.Success;
+    }
+
+    private async Task OpenAddBudgetDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<AddBudgetDialog>("Add Budget", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadBudgetsAsync();
+        }
+    }
+
+    private async Task EditBudget(BudgetSummaryViewModel budget)
+    {
+        var parameters = new DialogParameters
+        {
+            { "BudgetId", budget.CategoryId },
+            { "InitialCategoryId", budget.CategoryId },
+            { "InitialMonthlyLimit", budget.MonthlyLimit }
+        };
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<AddBudgetDialog>("Edit Budget", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadBudgetsAsync();
+        }
+    }
+
+    private async Task DeleteBudget(string categoryId)
+    {
+        var parameters = new DialogParameters
+        {
+            ["ContentText"] = "Are you sure you want to delete this budget? This action cannot be undone.",
+            ["ButtonText"] = "Delete",
+            ["Color"] = Color.Error
+        };
+
+        var options = new DialogOptions 
+        { 
+            CloseButton = true, 
+            MaxWidth = MaxWidth.Small 
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirm Delete", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await BudgetService.DeleteBudgetAsync(categoryId);
+            await LoadBudgetsAsync();
+        }
+    }
+
+    private class BudgetSummaryViewModel
+    {
+        public string CategoryId { get; set; } = string.Empty;
+        public string CategoryName { get; set; } = string.Empty;
+        public decimal MonthlyLimit { get; set; }
+        public decimal CurrentMonthSpending { get; set; }
+        public decimal RemainingBudget => MonthlyLimit - CurrentMonthSpending;
+        public bool IsExceeded => CurrentMonthSpending > MonthlyLimit;
+    }
+}
+

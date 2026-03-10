@@ -1,0 +1,146 @@
+@page "/accounts"
+@rendermode InteractiveServer
+@namespace Web.Pages
+@using Core.Application.DTOs
+@using Core.Application.Services
+@using Core.Application.DTO
+@using Core.Application
+@using Core.Domain
+@using Infrastructure
+@using MudBlazor
+
+@inject IAccountService AccountService
+@inject ITransactionService TransactionService
+@inject IStore Store
+@inject IDialogService DialogService
+
+<PageTitle>Accounts</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-6">
+    <MudText Typo="Typo.h4" Class="mb-4">Accounts</MudText>
+
+    <MudButton Color="Color.Primary"
+            Variant="Variant.Filled"
+            StartIcon="@Icons.Material.Filled.Add"
+            OnClick="OpenAddAccountDialog"
+            Class="mb-4">
+        Add Account
+    </MudButton>
+
+    <MudPaper Class="pa-4 mb-4" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Accounts</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary">@accounts.Count</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
+                    <MudText Typo="Typo.subtitle2">Total Balance</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalBalance.ToString("C")</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudDataGrid Items="accounts"
+                 Hover="true"
+                 Striped="true"
+                 Dense="true"
+                 FilterMode="DataGridFilterMode.ColumnFilterRow"
+                 Loading="@loading"
+                 LoadingProgressColor="Color.Info">
+        <Columns>
+            <PropertyColumn Property="x => x.AccountNumber" Title="Account Number" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Name" Title="Account Name" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.CurrencyCode" Title="Currency" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.Balance" Title="Balance" Sortable="true" Filterable="true">
+                <CellTemplate>
+                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString("C")</MudText>
+                </CellTemplate>
+            </PropertyColumn>
+            <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    <MudButtonGroup Variant="Variant.Text" Size="Size.Small">
+                        <MudButton Color="Color.Primary"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="@(() => EditAccount(context.Item))">
+                            Edit
+                        </MudButton>
+                        <MudButton Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Delete"
+                                   OnClick="@(() => DeleteAccount(context.Item.Id))">
+                            Delete
+                        </MudButton>
+                    </MudButtonGroup>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <PagerContent>
+            <MudDataGridPager T="AccountDto" />
+        </PagerContent>
+    </MudDataGrid>
+</MudContainer>
+
+@code {
+    private List<AccountDto> accounts = new();
+    private bool loading = false;
+    private decimal totalBalance = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAccountsAsync();
+    }
+
+    private async Task LoadAccountsAsync()
+    {
+        loading = true;
+        try
+        {
+            accounts = (await AccountService.GetAllAccountsAsync()).ToList();
+            totalBalance = accounts.Sum(a => a.Balance);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task OpenAddAccountDialog()
+    {
+        var parameters = new DialogParameters();
+        
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseButton = true
+        };
+
+        var dialog = await DialogService.ShowAsync<AddAccountDialog>("Add Account", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadAccountsAsync();
+        }
+    }
+
+    private void EditAccount(AccountDto account)
+    {
+        // TODO: Implement edit dialog
+    }
+
+    private async Task DeleteAccount(string accountId)
+    {
+        await LoadAccountsAsync();
+    }
+}
+
+
