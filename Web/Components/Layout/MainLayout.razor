@@ -1,6 +1,10 @@
 ﻿@inherits LayoutComponentBase
 @using MudBlazor
 @using Microsoft.EntityFrameworkCore.Metadata.Internal
+@using Infrastructure.Identity
+@using Application.Interfaces
+
+@inject IUserContext UserContext
 @inject NavigationManager Navigation
 
 
@@ -22,7 +26,7 @@
                    Edge="Edge.Start"
                    OnClick="@((e) => DrawerToggle())" />
 
-    <MudText Typo="Typo.h6" Class="ml-2">CRM</MudText>
+    <MudText Typo="Typo.h6" Class="ml-2">Financial Record</MudText>
 
     <MudSpacer />
 
@@ -31,10 +35,7 @@
         : Icons.Material.Filled.LightMode)"
         Color="Color.Inherit"
         OnClick="ToggleDarkMode" />
-
-    <MudLink Href="/account/login"" Color="Color.Inherit" Class="ml-4">
-        <MudIcon Icon="@Icons.Material.Filled.Logout" />
-    </MudLink>
+        
        @* User Profile Section *@
         @if (UserContext.IsAuthenticated)
         {
@@ -44,7 +45,7 @@
                         <MudAvatar Color="Color.Secondary" Size="Size.Small">@UserContext.Initials</MudAvatar>
                         <div Class="d-sm-none d-md-flex">
                             <MudStack Spacing="0">
-                                <MudText Typo="Typo.body2" Style="line-height: 1.2;">@UserContext.UserName</MudText>
+                                <MudText Typo="Typo.body2" Style="line-height: 1.2;">@UserContext.FullName</MudText>
                                 <MudText Typo="Typo.caption" Style="line-height: 1.2; opacity: 0.8;">@UserContext.Email</MudText>
                             </MudStack>
                         </div>
@@ -105,7 +106,7 @@
     }
       private void HandleLogout()
     {
-        Navigation.NavigateTo("/account/logout", forceLoad: true);
+        Navigation.NavigateTo("/", forceLoad: true);
     }
 
   

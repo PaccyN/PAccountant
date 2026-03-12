@@ -39,7 +39,7 @@
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Balance</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Success">@totalBalance.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalBalance.ToString()</MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -53,12 +53,12 @@
                  Loading="@loading"
                  LoadingProgressColor="Color.Info">
         <Columns>
-            <PropertyColumn Property="x => x.AccountNumber" Title="Account Number" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.Name" Title="Account Name" Sortable="true" Filterable="true" />
+            <PropertyColumn Property="x => x.AccountNumber" Title="Account Number" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.CurrencyCode" Title="Currency" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.Balance" Title="Balance" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString("C")</MudText>
+                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString()</MudText>
                 </CellTemplate>
             </PropertyColumn>
             <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
@@ -136,10 +136,29 @@
     {
         // TODO: Implement edit dialog
     }
-
     private async Task DeleteAccount(string accountId)
     {
-        await LoadAccountsAsync();
+        var parameters = new DialogParameters
+        {
+            ["ContentText"] = "Are you sure you want to delete this account? This action cannot be undone.",
+            ["ButtonText"] = "Delete",
+            ["Color"] = Color.Error
+        };
+
+        var options = new DialogOptions 
+        { 
+            CloseButton = true, 
+            MaxWidth = MaxWidth.Small 
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirm Delete", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await AccountService.DeleteAccountAsync(accountId);
+            await LoadAccountsAsync();
+        }
     }
 }
 

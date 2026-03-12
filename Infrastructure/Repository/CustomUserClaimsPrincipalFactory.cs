@@ -20,8 +20,7 @@ namespace Infrastructure.Identity
             var identity = await base.GenerateClaimsAsync(user);
             
             // Add custom claims
-            identity.AddClaim(new Claim("FirstName", user.FullName ?? ""));
-            identity.AddClaim(new Claim("LastName", user.FullName ?? ""));
+            identity.AddClaim(new Claim("FullName", user.FullName ?? ""));
             
             return identity;
         }

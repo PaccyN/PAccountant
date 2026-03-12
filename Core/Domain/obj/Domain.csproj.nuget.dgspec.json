@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Domain\\Domain.csproj": {}
+    "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Domain\\Domain.csproj": {}
   },
   "projects": {
-    "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Domain\\Domain.csproj": {
+    "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Domain\\Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Domain\\Domain.csproj",
+        "projectUniqueName": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Domain\\Domain.csproj",
         "projectName": "Domain",
-        "projectPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Domain\\Domain.csproj",
-        "packagesPath": "C:\\Users\\ndayi\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Domain\\obj\\",
+        "projectPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Domain\\Domain.csproj",
+        "packagesPath": "C:\\Users\\KEVINE\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Domain\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\ndayi\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\KEVINE\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],

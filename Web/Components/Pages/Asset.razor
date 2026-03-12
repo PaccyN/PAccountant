@@ -34,7 +34,7 @@
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Value</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Success">@totalValue.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalValue.ToString()</MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -52,7 +52,7 @@
             <PropertyColumn Property="x => x.CurrencyCode" Title="Currency" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.Balance" Title="Value" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString("C")</MudText>
+                    <MudText Color="Color.Success" Weight="Weight.Bold">@context.Item.Balance.ToString()</MudText>
                 </CellTemplate>
             </PropertyColumn>
             <TemplateColumn Title="Actions" Sortable="false" Filterable="false">
@@ -62,7 +62,7 @@
                                    Variant="Variant.Text"
                                    Size="Size.Small"
                                    StartIcon="@Icons.Material.Filled.Edit"
-                                   OnClick="@(() => EditAsset(context.Item))">
+                                   OnClick="@(() => EditAsset(context.Item.Id))">
                             Edit
                         </MudButton>
                         <MudButton Color="Color.Error"
@@ -126,15 +126,53 @@
         }
     }
 
-    private void EditAsset(AssetDto asset)
+    private async Task EditAsset(string assetId)
     {
-        // TODO: Implement edit dialog
+        var parameters = new DialogParameters
+        {
+            ["ContentText"] = "Are you sure you want to delete this category? This action cannot be undone.",
+            ["ButtonText"] = "Delete",
+            ["Color"] = Color.Error
+        };
+
+        var options = new DialogOptions 
+        { 
+            CloseButton = true, 
+            MaxWidth = MaxWidth.Small 
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirm Delete", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await LoadAssetsAsync();
+        }
     }
 
     private async Task DeleteAsset(string assetId)
     {
-        await AssetService.DeleteAssetAsync(assetId);
-        await LoadAssetsAsync();
+        var parameters = new DialogParameters
+        {
+            ["ContentText"] = "Are you sure you want to delete this asset? This action cannot be undone.",
+            ["ButtonText"] = "Delete",
+            ["Color"] = Color.Error
+        };
+
+        var options = new DialogOptions 
+        { 
+            CloseButton = true, 
+            MaxWidth = MaxWidth.Small 
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirm Delete", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+        {
+            await AssetService.DeleteAssetAsync(assetId);
+            await LoadAssetsAsync();
+        }
     }
 }
 

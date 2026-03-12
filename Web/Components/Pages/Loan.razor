@@ -45,13 +45,13 @@
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Amount</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalAmount.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalAmount.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total to Pay</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Error">@totalToPay.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalToPay.ToString()</MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -65,11 +65,10 @@
                  Loading="@loading"
                  LoadingProgressColor="Color.Info">
         <Columns>
-            <PropertyColumn Property="x => x.Id" Title="ID" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.Borrower" Title="Borrower" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.Amount" Title="Amount" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    <MudText>@context.Item.Amount.ToString("C")</MudText>
+                    <MudText>@context.Item.Amount.ToString()</MudText>
                 </CellTemplate>
             </PropertyColumn>
             <PropertyColumn Property="x => x.InterestRate" Title="Interest Rate" Sortable="true" Filterable="true">
@@ -79,12 +78,12 @@
             </PropertyColumn>
             <PropertyColumn Property="x => x.AmountToPay" Title="Amount to Pay" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    <MudText Color="Color.Error" Weight="Weight.Bold">@context.Item.AmountToPay.ToString("C")</MudText>
+                    <MudText Color="Color.Error" Weight="Weight.Bold">@context.Item.AmountToPay.ToString()</MudText>
                 </CellTemplate>
             </PropertyColumn>
             <TemplateColumn Title="Paid" Sortable="true" Filterable="false">
                 <CellTemplate>
-                    <MudText Color="Color.Success">@context.Item.AmountPaid.ToString("C")</MudText>
+                    <MudText Color="Color.Success">@context.Item.AmountPaid.ToString()</MudText>
                 </CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="Remaining" Sortable="true" Filterable="false">
@@ -93,7 +92,7 @@
                         var remaining = context.Item.AmountToPay - context.Item.AmountPaid;
                     }
                     <MudText Color="@(remaining <= 0 ? Color.Success : Color.Warning)">
-                        @remaining.ToString("C")
+                        @remaining.ToString()
                     </MudText>
                 </CellTemplate>
             </TemplateColumn>

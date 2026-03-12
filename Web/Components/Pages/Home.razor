@@ -34,7 +34,7 @@
                     <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Net worth</MudText>
                     <MudIcon Icon="@GetTrendIcon(netWorthTrend)" Color="@GetTrendColor(netWorthTrend)" />
                 </div>
-                <MudText Typo="Typo.h4" Color="Color.Primary">@financialSummary.NetWorth.ToString("C")</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Primary">@financialSummary.NetWorth.ToString()</MudText>
                 @if (netWorthTrend != 0)
                 {
                     <MudText Typo="Typo.caption" Color="@GetTrendColor(netWorthTrend)">
@@ -49,7 +49,7 @@
                     <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Assets</MudText>
                     <MudIcon Icon="@GetTrendIcon(assetTrend)" Color="@GetTrendColor(assetTrend)" />
                 </div>
-                <MudText Typo="Typo.h4" Color="Color.Success">@financialSummary.TotalAssets.ToString("C")</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Success">@financialSummary.TotalAssets.ToString()</MudText>
                 @if (assetTrend != 0)
                 {
                     <MudText Typo="Typo.caption" Color="@GetTrendColor(assetTrend)">
@@ -64,7 +64,7 @@
                     <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Liabilities</MudText>
                     <MudIcon Icon="@GetTrendIcon(liabilityTrend)" Color="@GetTrendColor(liabilityTrend)" />
                 </div>
-                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalLiabilities.ToString("C")</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalLiabilities.ToString()</MudText>
                 @if (liabilityTrend != 0)
                 {
                     <MudText Typo="Typo.caption" Color="@GetTrendColor(liabilityTrend)">
@@ -79,7 +79,7 @@
                     <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Total Accounts</MudText>
                     <MudIcon Icon="@GetTrendIcon(accountTrend)" Color="@GetTrendColor(accountTrend)" />
                 </div>
-                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalAccounts.ToString("C")</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Error">@financialSummary.TotalAccounts.ToString("")</MudText>
                 @if (accountTrend != 0)
                 {
                     <MudText Typo="Typo.caption" Color="@GetTrendColor(accountTrend)">
@@ -170,7 +170,7 @@
                     <RowTemplate>
                         <MudTd>@context.Date.ToLocalTime().ToString("d")</MudTd>
                         <MudTd>@context.Kind</MudTd>
-                        <MudTd>@context.Amount.ToString("C")</MudTd>
+                        <MudTd>@context.Amount.ToString()</MudTd>
                     </RowTemplate>
                 </MudTable>
             }
@@ -193,7 +193,7 @@
                     <MudCard Elevation="2">
                         <MudCardContent>
                             <MudText Typo="Typo.h6">@account.Name</MudText>
-                            <MudText Typo="Typo.h5" Color="Color.Primary">@account.Balance.ToString("C")</MudText>  
+                            <MudText Typo="Typo.h5" Color="Color.Primary">@account.Balance.ToString()</MudText>  
                             <MudText Typo="Typo.caption">@account.CurrencyCode</MudText>
                         </MudCardContent>
                     </MudCard>
@@ -219,7 +219,7 @@
                         <MudCardContent>
                             <MudText Typo="Typo.h6">@budget.CategoryName</MudText>
                             <MudProgressLinear Color="@(budget.IsExceeded ? Color.Error : Color.Primary)" Value="@GetBudgetPercentage(budget)" Max="100" Class="my-2" />
-                            <MudText>@budget.CurrentMonthSpending.ToString("C") / @budget.MonthlyLimit.ToString("C")</MudText>
+                            <MudText>@budget.CurrentMonthSpending.ToString() / @budget.MonthlyLimit.ToString()</MudText>
                             @if (budget.IsExceeded)
                             {
                                 <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">Budget Exceeded!</MudAlert>

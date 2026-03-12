@@ -15,6 +15,7 @@
                 </MudItem>
                 <MudItem xs="12">
                     <MudSelect @bind-Value="newLiability.CurrencyCode" Label="Currency" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@("RWF")">RWF</MudSelectItem>
                         <MudSelectItem Value="@("USD")">USD</MudSelectItem>
                         <MudSelectItem Value="@("EUR")">EUR</MudSelectItem>
                         <MudSelectItem Value="@("GBP")">GBP</MudSelectItem>
@@ -23,7 +24,7 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12">
-                    <MudTextField T="decimal" @bind-Value="newLiability.Balance" Label="Amount Owed" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentText="$" />
+                    <MudTextField T="decimal" @bind-Value="newLiability.Balance" Label="Amount Owed" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentText="RWF" />
                 </MudItem>
             </MudGrid>
         </MudForm>

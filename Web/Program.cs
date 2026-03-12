@@ -6,7 +6,8 @@ using Infrastructure.DependencyInjection;
 using Core.Application.Services;
 using Core.Application.Abstractions;
 using Infrastructure;
-using Core.Application;
+using Infrastructure.Identity;
+using Application.Interfaces;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Infrastructure.Data;
 using Core.Domain.Entities;
+using Core.Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +23,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
        .AddInteractiveServerComponents();
     builder.Services.AddMudServices();
+
+    // 1. Required because UserContext uses IHttpContextAccessor in its constructor
+builder.Services.AddHttpContextAccessor(); 
+
+// 2. Register your UserContext service
+builder.Services.AddScoped<IUserContext, UserContext>();
 
     // ===== Infrastructure Layer =====
 

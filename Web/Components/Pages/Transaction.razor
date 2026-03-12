@@ -27,7 +27,7 @@
         Add Transaction
     </MudButton>
 
-    <MudPaper Class="pa-4 mb-4" Elevation="2">
+    @* <MudPaper Class="pa-4 mb-4" Elevation="2">
         <MudText Typo="Typo.h5" GutterBottom="true">Filters</MudText>
         <MudGrid>
         <MudItem xs="12" sm="6" md="3">
@@ -58,7 +58,7 @@
             </MudSelect>
         </MudItem>
     </MudGrid>
-    </MudPaper>
+    </MudPaper> *@
 
     <MudPaper Class="pa-4 mb-4" Elevation="2">
         <MudText Typo="Typo.h5" GutterBottom="true">Summary</MudText>
@@ -66,25 +66,25 @@
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Income</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Success">@totalIncome.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Success">@totalIncome.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Expenses</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Error">@totalExpense.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalExpense.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Transfers</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Primary">@totalTransfer.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary">@totalTransfer.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Net</MudText>
-                    <MudText Typo="Typo.h5" Color="@(netAmount >= 0 ? Color.Success : Color.Error)">@netAmount.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="@(netAmount >= 0 ? Color.Success : Color.Error)">@netAmount.ToString()</MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -110,7 +110,7 @@
             </PropertyColumn>
             <PropertyColumn Property="x => x.Amount" Title="Amount" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    <MudText Color="@GetAmountColor(context.Item.Kind)" Weight="Weight.Bold">@context.Item.Amount.ToString("C")</MudText>
+                    <MudText Color="@GetAmountColor(context.Item.Kind)" Weight="Weight.Bold">@context.Item.Amount.ToString()</MudText>
                 </CellTemplate>
             </PropertyColumn>
             <TemplateColumn Title="From Account" Sortable="false" Filterable="false">

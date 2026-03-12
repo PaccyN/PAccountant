@@ -4111,23 +4111,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\ndayi\\.nuget\\packages\\": {},
+    "C:\\Users\\KEVINE\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\ndayi\\Documents\\PAccount\\Web\\web.csproj",
+      "projectUniqueName": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Web\\web.csproj",
       "projectName": "Web",
-      "projectPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Web\\web.csproj",
-      "packagesPath": "C:\\Users\\ndayi\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Web\\obj\\",
+      "projectPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Web\\web.csproj",
+      "packagesPath": "C:\\Users\\KEVINE\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Web\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\ndayi\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\KEVINE\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -4143,11 +4143,11 @@
         "net10.0": {
           "targetAlias": "net10.0",
           "projectReferences": {
-            "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Application\\Application.csproj": {
-              "projectPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Core\\Application\\Application.csproj"
+            "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Application\\Application.csproj": {
+              "projectPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Core\\Application\\Application.csproj"
             },
-            "C:\\Users\\ndayi\\Documents\\PAccount\\Infrastructure\\Infrastructure.csproj": {
-              "projectPath": "C:\\Users\\ndayi\\Documents\\PAccount\\Infrastructure\\Infrastructure.csproj"
+            "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Infrastructure\\Infrastructure.csproj": {
+              "projectPath": "C:\\Users\\KEVINE\\source\\repos\\PAccountant-1\\Infrastructure\\Infrastructure.csproj"
             }
           }
         }

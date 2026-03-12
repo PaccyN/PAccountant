@@ -36,19 +36,19 @@
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Monthly Limit</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalBudgetLimit.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Warning">@totalBudgetLimit.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Total Spent</MudText>
-                    <MudText Typo="Typo.h5" Color="Color.Error">@totalSpent.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Error">@totalSpent.ToString()</MudText>
                 </MudPaper>
             </MudItem>
             <MudItem xs="12" sm="6" md="3">
                 <MudPaper Class="pa-3" Elevation="0" Color="Color.Default">
                     <MudText Typo="Typo.subtitle2">Remaining</MudText>
-                    <MudText Typo="Typo.h5" Color="@(totalRemaining >= 0 ? Color.Success : Color.Error)">@totalRemaining.ToString("C")</MudText>
+                    <MudText Typo="Typo.h5" Color="@(totalRemaining >= 0 ? Color.Success : Color.Error)">@totalRemaining.ToString()</MudText>
                 </MudPaper>
             </MudItem>
         </MudGrid>
@@ -65,18 +65,18 @@
             <PropertyColumn Property="x => x.CategoryName" Title="Category" Sortable="true" Filterable="true" />
             <PropertyColumn Property="x => x.MonthlyLimit" Title="Monthly Limit" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    @context.Item.MonthlyLimit.ToString("C")
+                    @context.Item.MonthlyLimit.ToString()
                 </CellTemplate>
             </PropertyColumn>
             <PropertyColumn Property="x => x.CurrentMonthSpending" Title="Spent" Sortable="true" Filterable="true">
                 <CellTemplate>
-                    @context.Item.CurrentMonthSpending.ToString("C")
+                    @context.Item.CurrentMonthSpending.ToString()
                 </CellTemplate>
             </PropertyColumn>
             <PropertyColumn Property="x => x.RemainingBudget" Title="Remaining" Sortable="true" Filterable="true">
                 <CellTemplate>
                     <MudText Color="@(context.Item.RemainingBudget >= 0 ? Color.Success : Color.Error)">
-                        @context.Item.RemainingBudget.ToString("C")
+                        @context.Item.RemainingBudget.ToString()
                     </MudText>
                 </CellTemplate>
             </PropertyColumn>

@@ -32,7 +32,7 @@
                 @foreach (var loan in loans.Where(l => l.Status == "Active"))
                 {
                     <MudSelectItem T="string" Value="@loan.Id">
-                        @loan.Borrower - @loan.AmountToPay.ToString("C")
+                        @loan.Borrower - @loan.AmountToPay.ToString()
                     </MudSelectItem>
                 }
             </MudSelect>
@@ -55,7 +55,7 @@
                             Label="Repayment Amount" 
                             Variant="Variant.Outlined"
                             Adornment="Adornment.Start" 
-                            AdornmentText="$" 
+                            AdornmentText="RWF" 
                             Margin="Margin.Normal" />
 
             <MudTextField @bind-Value="note" 
